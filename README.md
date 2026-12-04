@@ -14,7 +14,8 @@ Assetto-Corsa-Server für einen **Windows-Heimserver**, mit [AssettoServer](http
 | `install.ps1` | Lädt AssettoServer nach `server\` (auch für Updates) |
 | `sync-content.ps1` | Kopiert alle Strecken und Autos aus der AC-Installation nach `data\content` |
 | `start.bat` | Startet den Server (setzt vorher das Passwort in alle Presets, siehe `start.ps1`) |
-| `firewall.ps1` | Öffnet die Ports in der Windows-Firewall |
+| `web.bat` | Preset-Editor im Browser (Strecke, Autos, Regeln), siehe unten |
+| `firewall.ps1` | Öffnet die Ports in der Windows-Firewall, dazu Port 8090 für den Editor (nur Heimnetz) |
 | `autostart.ps1` | Server beim Hochfahren starten (geplante Aufgabe) |
 | `presets\<name>\` | Ein Preset = Strecke, Autos, Sessions, Wetter |
 | `data\` | Alles Lokale, nicht im Repo: Strecken/Autos, `passwort.txt`, `preset.txt`, `admins.txt`, Logs |
@@ -37,13 +38,15 @@ Assetto-Corsa-Server für einen **Windows-Heimserver**, mit [AssettoServer](http
 
 ## Strecken und Autos auf den Server
 
-`sync-content.ps1` kopiert **alle** Strecken und Autos, aber pro Auto nur `data.acd` und `collider.kn5`, pro Strecke nur die `.ini`-Dateien und KI-Linien. Das sind wenige MB statt vieler GB.
+`sync-content.ps1` kopiert **alle** Strecken und Autos, aber pro Auto nur `data.acd`, `collider.kn5` und `ui_car.json`, pro Strecke nur die `.ini`-Dateien, KI-Linien und `ui_track.json`. Das sind einige hundert MB statt vieler GB. Die `ui_*.json` liefern die Namen für den Preset-Editor.
 
 Der Ordner `data` muss dafür vom Spiele-PC aus erreichbar sein: Auf dem Heimserver `C:\AssettoCorsaDCServer` im Netzwerk freigeben (Rechtsklick > Eigenschaften > Freigabe, mit Schreibrecht). Dann **auf dem Spiele-PC**:
 
 ```powershell
-PowerShell -ExecutionPolicy Bypass -File .\sync-content.ps1 -Ziel \\HEIMSERVER\AssettoCorsaDCServer\data
+PowerShell -ExecutionPolicy Bypass -File \\HEIMSERVER\AssettoCorsaDCServer\sync-content.ps1
 ```
+
+So läuft das Skript direkt aus der Freigabe und schreibt in deren `data`-Ordner, auf dem Spiele-PC braucht es keinen Klon. Meldet Windows „Zugriff verweigert“, einmal mit einem Benutzer des Heimservers anmelden: `net use \\HEIMSERVER\IPC$ /user:HEIMSERVER\BENUTZERNAME`.
 
 - Die AC-Installation wird über Steam gefunden. Sonst `-AcOrdner "D:\SteamLibrary\steamapps\common\assettocorsa"` angeben.
 - `-Probe` zeigt nur an, was kopiert würde.
@@ -51,7 +54,23 @@ PowerShell -ExecutionPolicy Bypass -File .\sync-content.ps1 -Ziel \\HEIMSERVER\A
 
 Die Mitspieler brauchen die Strecke und die Autos natürlich selbst. Mods laden sie in Content Manager nach.
 
-## Presets: Strecke und Autos festlegen
+## Presets im Browser bearbeiten
+
+Auf dem Heimserver `web.bat` doppelklicken, dann im Browser öffnen:
+- auf dem Heimserver selbst: `http://localhost:8090`
+- von einem anderen PC oder Handy im Heimnetz: `http://IP-des-Heimservers:8090`
+
+Dort legst du Presets an, bearbeitest, kopierst oder löschst sie: Strecke und Layout, Autos (mit Suche), Startplätze, Hilfen (ABS, TC, …), Schaden, Sprit, Reifenverschleiß, Sessions, Wetter und Uhrzeit. *Beim Serverstart verwenden* schreibt `data\preset.txt`.
+
+- Neue Presets erkennt der Server nach einem Neustart, danach wechseln mit `/presetset <kurzname>`.
+- Gelöschte Presets landen in `presets-geloescht\` und lassen sich von dort zurückkopieren.
+- Der Editor zeigt und ändert weder das Passwort noch die Admins.
+- Nur aus dem Heimnetz erreichbar: Für Port 8090 gibt es keine Weiterleitung im Router, die Firewall-Regel erlaubt nur das lokale Subnetz, und der Editor lehnt Anfragen von öffentlichen Adressen ab.
+- Meldet `web.bat`, Port 8090 sei nicht freigegeben, einmal `firewall.ps1` als Administrator ausführen (auch wenn du es schon einmal gemacht hast, es richtet jetzt zusätzlich den Editor ein).
+
+Die Strecken- und Autonamen kommen aus den `ui_*.json`. Hast du `sync-content.ps1` vor dem Editor ausgeführt, einmal neu ausführen, sonst zeigt der Editor nur die Ordnernamen.
+
+## Presets von Hand: Strecke und Autos festlegen
 
 Jedes Preset ist ein Ordner unter `presets\` mit vier Dateien. Beim Start kopiert `start.bat` sie nach `data\presets\` und setzt dort das Passwort ein. Bearbeite immer die Dateien in `presets\`; Änderungen in `data\presets\` werden beim nächsten Start überschrieben.
 

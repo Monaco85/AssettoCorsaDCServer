@@ -3,3 +3,6 @@
 
 # Laufzeitdaten: Inhalte, erzeugte Presets, Passwort, Admins, Logs
 /data/
+
+# Vom Preset-Editor geloeschte Presets
+/presets-geloescht/

@@ -1,7 +1,7 @@
 # Kopiert ALLE Strecken und Autos aus der Assetto-Corsa-Installation in den Server (data\content).
 # Kopiert werden nur die Dateien, die der Server braucht (wenige MB pro Auto/Strecke):
-#   Autos:    data.acd, collider.kn5
-#   Strecken: *.ini (surfaces.ini, models*.ini, drs_zones.ini ...), KI-Linien (*.ai, *.aip)
+#   Autos:    data.acd, collider.kn5, ui_car.json (Name fuer den Web-Editor)
+#   Strecken: *.ini (surfaces.ini, models*.ini, drs_zones.ini ...), KI-Linien (*.ai, *.aip), ui_track.json
 #   dazu system\data\surfaces.ini
 # Danach laesst sich jede Strecke und jedes Auto per Preset nutzen, ohne neu zu packen.
 # Nach neuen Mods/DLCs einfach erneut ausfuehren, es kopiert nur Geaendertes.
@@ -54,8 +54,8 @@ $gemeinsam = @("/S", "/R:1", "/W:1", "/NP", "/NDL", "/NJH", "/XJ")
 if ($Probe) { $gemeinsam += "/L" }
 
 $teile = @(
-    @{ Von = "content\cars";   Nach = "content\cars";   Dateien = @("data.acd", "collider.kn5") },
-    @{ Von = "content\tracks"; Nach = "content\tracks"; Dateien = @("*.ini", "*.ai", "*.aip") },
+    @{ Von = "content\cars";   Nach = "content\cars";   Dateien = @("data.acd", "collider.kn5", "ui_car.json") },
+    @{ Von = "content\tracks"; Nach = "content\tracks"; Dateien = @("*.ini", "*.ai", "*.aip", "ui_track.json") },
     @{ Von = "system\data";    Nach = "system\data";    Dateien = @("surfaces.ini") }
 )
 $fehler = $false
