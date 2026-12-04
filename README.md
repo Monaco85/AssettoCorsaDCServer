@@ -1,91 +1,137 @@
 # AssettoCorsaDCServer
 
-Fertiges Setup fuer einen **Assetto Corsa Dedicated Server unter Windows**: Installation per Skript, Firewall-Regeln, Start-Datei und Beispielkonfiguration.
+Assetto-Corsa-Server für einen **Windows-Heimserver**, mit [AssettoServer](https://assettoserver.org) statt des Kunos-Servers.
 
-> Hinweis: Das Setup ist noch nicht auf einem echten Windows-Server getestet.
+- **Alle Strecken und Autos liegen dauerhaft auf dem Server.** Kopiert werden nur die paar Dateien, die der Server braucht, nicht die Grafik. Neu packen in Content Manager ist nicht nötig.
+- **Strecke wechseln im Spiel:** Ein Admin tippt `/presetset monza-porsche-cup` in den Chat, der Server startet mit der neuen Strecke neu.
+- **Passwort an einer Stelle:** `data\passwort.txt` gilt für alle Presets und kommt nie ins Repo. Mit Passwort steht der Server in der öffentlichen Lobby.
+- Läuft auf Wunsch ab dem Hochfahren, ohne Anmeldung, und startet nach einem Absturz neu.
 
 ## Inhalt
 
-| Datei | Zweck |
+| Datei / Ordner | Zweck |
 |---|---|
-| `install.ps1` | Laedt SteamCMD und den Dedicated Server (Steam-App 302550, anonym) und kopiert `cfg\` in den Server |
-| `start.bat` | Startet `server\acServer.exe` |
-| `firewall.ps1` | Oeffnet die Ports in der Windows-Firewall (als Administrator) |
-| `install-assettoserver.ps1` | Optional: [AssettoServer](https://assettoserver.org) fuer Content Manager / CSP |
-| `cfg\server_cfg.ini` | Serverkonfiguration (Name, Passwoerter, Strecke, Autos, Sessions, Wetter) |
-| `cfg\entry_list.ini` | Fahrer-Slots (10 Stueck, Abarth 500 und Porsche 911 GT3 Cup im Wechsel) |
+| `install.ps1` | Lädt AssettoServer nach `server\` (auch für Updates) |
+| `sync-content.ps1` | Kopiert alle Strecken und Autos aus der AC-Installation nach `data\content` |
+| `start.bat` | Startet den Server (setzt vorher das Passwort in alle Presets, siehe `start.ps1`) |
+| `firewall.ps1` | Öffnet die Ports in der Windows-Firewall |
+| `autostart.ps1` | Server beim Hochfahren starten (geplante Aufgabe) |
+| `presets\<name>\` | Ein Preset = Strecke, Autos, Sessions, Wetter |
+| `data\` | Alles Lokale, nicht im Repo: Strecken/Autos, `passwort.txt`, `preset.txt`, `admins.txt`, Logs |
 
-## Voraussetzungen
+## Einrichten auf dem Heimserver
 
-- Windows 10/11 oder Windows Server, PowerShell 5.1 oder neuer
-- Internetzugang fuer den Download (ca. 1 GB)
-- **Kein** Steam-Konto und **kein** installiertes Assetto Corsa noetig. Eigene oder DLC-Strecken und -Autos musst du aber aus einer AC-Installation kopieren (siehe "Strecken und Autos")
-- Spieler brauchen Assetto Corsa
-
-## Installation
-
-1. Repo klonen oder als ZIP herunterladen und entpacken, z. B. nach `C:\AssettoCorsaDCServer`.
-2. **Konfiguration anpassen** (vor der Installation, sonst danach `install.ps1` erneut ausfuehren): in `cfg\server_cfg.ini`
-   - `NAME` - Servername
-   - `PASSWORD` - Passwort zum Beitreten (leer = oeffentlich)
-   - `ADMIN_PASSWORD` - Admin-Passwort
-   - `TRACK`, `CONFIG_TRACK`, `CARS`, `MAX_CLIENTS`
-3. PowerShell im Ordner oeffnen und ausfuehren:
+1. Repo klonen oder als ZIP entpacken, z. B. nach `C:\AssettoCorsaDCServer`.
+2. PowerShell im Ordner öffnen:
    ```powershell
    PowerShell -ExecutionPolicy Bypass -File .\install.ps1
    ```
-   Das legt `steamcmd\` und `server\` an und kopiert die Konfiguration nach `server\cfg\`.
-4. Firewall-Ports oeffnen (PowerShell **als Administrator**):
+3. Als Administrator (einmalig):
    ```powershell
    PowerShell -ExecutionPolicy Bypass -File .\firewall.ps1
    ```
+4. Deine Steam-ID (SteamID64, 17 Ziffern, z. B. über steamid.io) in `data\admins.txt` eintragen. Damit bist du im Spiel automatisch Admin.
+5. Passwort festlegen (Abschnitt „Passwort und Lobby“).
+6. Strecken und Autos kopieren (nächster Abschnitt).
+7. `start.bat` doppelklicken. Im Fenster erscheint das Log, am Ende steht `Server startup completed`.
 
-## Starten
+## Strecken und Autos auf den Server
 
-Doppelklick auf `start.bat`. Im Fenster erscheint das Serverlog. Zum Beenden das Fenster schliessen oder `Strg+C`.
+`sync-content.ps1` kopiert **alle** Strecken und Autos, aber pro Auto nur `data.acd` und `collider.kn5`, pro Strecke nur die `.ini`-Dateien und KI-Linien. Das sind wenige MB statt vieler GB.
 
-Wenn der Server sofort stoppt, steht der Grund im Log, meist fehlt eine Strecke oder ein Auto in `server\content\...` oder eine Konfigurationszeile ist falsch.
+Der Ordner `data` muss dafür vom Spiele-PC aus erreichbar sein: Auf dem Heimserver `C:\AssettoCorsaDCServer` im Netzwerk freigeben (Rechtsklick > Eigenschaften > Freigabe, mit Schreibrecht). Dann **auf dem Spiele-PC**:
 
-## Nutzen
-
-### Verbinden
-- **Im selben Netzwerk:** Im Content Manager unter *Drive > Online > LAN* erscheint der Server, oder direkt per `IP-des-PCs:9600`.
-- **Ueber das Internet:** Im Router **UDP 9600**, **TCP 9600** und **TCP 8081** auf den Server-PC weiterleiten. Dann per `oeffentliche-IP:9600` verbinden. Mit `REGISTER_TO_LOBBY=1` erscheint der Server in der oeffentlichen Liste.
-- Eine Weboberflaeche mit Serverinfo liegt unter `http://IP:8081/INFO`.
-
-### Admin im Spiel
-Im Chat `/admin <ADMIN_PASSWORD>`, danach z. B.:
-- `/next_session` - naechste Session starten
-- `/restart_session` - Session neu starten
-- `/kick <Name>` oder `/ban <Name>`
-- `/help` - alle Befehle
-
-### Strecken und Autos
-- `TRACK` ist der Ordnername unter `server\content\tracks`. Hat die Strecke mehrere Layouts, steht der Layoutname in `CONFIG_TRACK`.
-- `CARS` ist eine Liste von Ordnernamen unter `server\content\cars`, getrennt durch `;`.
-- In `cfg\entry_list.ini` gibt es einen Block `[CAR_n]` pro Slot. Es muessen mindestens `MAX_CLIENTS` Bloecke sein, und `MODEL` muss in `CARS` vorkommen. Optional lassen sich `SKIN`, `DRIVERNAME` oder `GUID` fest setzen.
-- Eigene Inhalte kopierst du aus `...\steamapps\common\assettocorsa\content\tracks` bzw. `\cars` (oder aus Mods) nach `server\content\...`.
-- Nach Aenderungen an `cfg\` entweder `install.ps1` erneut ausfuehren oder die Dateien direkt in `server\cfg\` bearbeiten, dann den Server neu starten.
-
-### Sessions
-In `server_cfg.ini` die Abschnitte `[PRACTICE]`, `[QUALIFY]`, `[RACE]` anpassen (Dauer in Minuten, `LAPS` fuer die Rundenzahl). Das Wetter steht in `[WEATHER_0]`.
-
-### Optional: AssettoServer (Content Manager, CSP)
 ```powershell
-PowerShell -ExecutionPolicy Bypass -File .\install-assettoserver.ps1
+PowerShell -ExecutionPolicy Bypass -File .\sync-content.ps1 -Ziel \\HEIMSERVER\AssettoCorsaDCServer\data
 ```
-Das Skript laedt das neueste AssettoServer-Release nach `assettoserver\` und nutzt dieselbe Konfiguration und denselben Content. Starten mit `assettoserver\AssettoServer.exe`. Weitere Optionen (Wetter, Plugins) in der [AssettoServer-Doku](https://assettoserver.org).
+
+- Die AC-Installation wird über Steam gefunden. Sonst `-AcOrdner "D:\SteamLibrary\steamapps\common\assettocorsa"` angeben.
+- `-Probe` zeigt nur an, was kopiert würde.
+- Nach neuen Mods oder DLCs einfach erneut ausführen, es kopiert nur Neues und Geändertes. Gelöschtes bleibt auf dem Server liegen und stört nicht.
+
+Die Mitspieler brauchen die Strecke und die Autos natürlich selbst. Mods laden sie in Content Manager nach.
+
+## Presets: Strecke und Autos festlegen
+
+Jedes Preset ist ein Ordner unter `presets\` mit vier Dateien. Beim Start kopiert `start.bat` sie nach `data\presets\` und setzt dort das Passwort ein. Bearbeite immer die Dateien in `presets\`; Änderungen in `data\presets\` werden beim nächsten Start überschrieben.
+
+| Datei | Inhalt |
+|---|---|
+| `server_cfg.ini` | Name, Strecke (`TRACK`, `CONFIG_TRACK`), Autos (`CARS`), Sessions, Wetter, Hilfen |
+| `entry_list.ini` | Ein Block `[CAR_n]` pro Startplatz, `MODEL` muss in `CARS` stehen |
+| `extra_cfg.yml` | AssettoServer-Einstellungen (schaltet den Streckenwechsel ein) |
+| `plugin_voting_preset_cfg.yml` | Anzeigename des Presets und Regeln für den Streckenwechsel |
+
+Mitgeliefert sind `monza-porsche-cup` und `magione-abarth`. Monza, Magione und der Abarth 500 gehören zum Grundspiel. Der Porsche 911 GT3 Cup 2017 kommt soweit bekannt aus einem Porsche-DLC: Ohne den DLC das Preset auf ein anderes Auto umstellen.
+
+**Neues Preset:** Einen Preset-Ordner kopieren, umbenennen (ohne Leerzeichen), dann anpassen:
+- `TRACK` ist der Ordnername unter `content\tracks`. Hat die Strecke Layouts (Unterordner mit `data\`), steht das Layout in `CONFIG_TRACK`, z. B. `TRACK=ks_brands_hatch`, `CONFIG_TRACK=gp`.
+- `CARS` sind Ordnernamen unter `content\cars`, getrennt durch `;`.
+- In `entry_list.ini` die `MODEL=`-Zeilen anpassen. Mindestens `MAX_CLIENTS` Blöcke.
+- In `plugin_voting_preset_cfg.yml` unter `Meta` den `Name` ändern.
+
+Bequemer geht es mit Content Manager: Unter *Server* ein Preset zusammenklicken und speichern, dann `server_cfg.ini` und `entry_list.ini` aus `assettocorsa\server\presets\SERVER_xx\` in den neuen Preset-Ordner kopieren. Danach `ADMIN_PASSWORD` leeren. `PASSWORD` darf stehen bleiben, es wird beim Start ersetzt.
+
+Neue Presets erkennt der Server erst nach einem Neustart.
+
+## Strecke wechseln
+
+- **Im Spiel (Admin):** `/presetlist` zeigt alle Presets, `/presetset <name>` wechselt. Alle Fahrer werden getrennt und verbinden sich neu.
+- **Abstimmung:** `/votetrack` zeigt die Wahl, ein Admin startet sie mit `/presetstartvote`.
+- **Beim Start:** Den Preset-Namen in `data\preset.txt` schreiben (eine Zeile). Ohne Datei startet `monza-porsche-cup`.
+- Das Passwort gilt nach jedem Wechsel weiter, es steht in allen Presets. Ein Wechsel im Spiel gilt bis zum nächsten Neustart des Servers, danach zählt wieder `preset.txt`.
+
+## Verbinden
+
+- **Im Heimnetz:** Content Manager > *Online* > *LAN*, oder direkt `IP-des-Heimservers:9600`.
+- **Über das Internet:** Im Router **UDP 9600**, **TCP 9600** und **TCP 8081** an den Heimserver weiterleiten (dem Heimserver im Router eine feste IP geben). Mit Passwort steht der Server in der Lobby: In Content Manager unter *Online* nach dem Servernamen suchen. Ohne Passwort verbinden die Mitspieler über `öffentliche-IP:9600`. Bei DS-Lite oder CGNAT geht das nicht direkt, dann ein VPN wie Tailscale oder ZeroTier für alle Mitspieler.
+- Serverinfo: `http://IP:8081/INFO`.
+- Die Mitspieler brauchen [Custom Shaders Patch](https://acstuff.club/patch/) (CSP) in Content Manager. Das stellt AssettoServer standardmäßig so ein (`MinimumCSPVersion` in der `extra_cfg.yml`).
+
+## Passwort und Lobby
+
+Das Passwort steht in **einer** Datei: `data\passwort.txt`. Es zählt die erste Zeile, Zeilen mit `#` werden übersprungen. Die Datei liegt nicht im Repo, das Passwort wird also nie hochgeladen.
+
+| `data\passwort.txt` | Beitreten | Öffentliche Lobby |
+|---|---|---|
+| vorhanden, mit Passwort | nur mit Passwort | ja (`REGISTER_TO_LOBBY=1`) |
+| fehlt oder leer | jeder mit der Adresse | nein (`REGISTER_TO_LOBBY=0`) |
+
+`start.bat` setzt beides bei jedem Start in **alle** Presets ein. So ist kein Preset versehentlich offen, auch nicht nach einem Streckenwechsel im Spiel. Die Vorlagen in `presets\` bleiben ohne Passwort.
+
+- Ein langes Passwort nehmen, mindestens 8 Zeichen, besser mehr. In der Lobby sieht jeder den Server.
+- `;` ist im Passwort nicht erlaubt.
+- Passwort ändern: Datei ändern, Server neu starten.
+- `ADMIN_PASSWORD` bleibt leer. Admins stehen mit ihrer Steam-ID in `data\admins.txt`.
+- AssettoServer stellt im Router nichts per UPnP ein (`EnableUPnP: false`). Die Ports leitest du selbst weiter.
+
+Am sichersten ist es, den Server nur zu starten, wenn ihr fahrt. Dann `autostart.ps1` nicht einrichten.
+
+## Dauerbetrieb
+
+Als Administrator:
+```powershell
+PowerShell -ExecutionPolicy Bypass -File .\autostart.ps1
+```
+Das legt die geplante Aufgabe `AssettoCorsaDCServer` an: Start beim Hochfahren als SYSTEM, ohne Fenster, Neustart nach Absturz. Das Log steht dann in `data\logs\`.
+- Starten / Beenden: `Start-ScheduledTask AssettoCorsaDCServer` / `Stop-ScheduledTask AssettoCorsaDCServer`
+- Entfernen: `.\autostart.ps1 -Entfernen`
 
 ## Updates
-`install.ps1` erneut ausfuehren, es aktualisiert den Server per SteamCMD (`validate`) und kopiert die Konfiguration erneut.
-**Achtung:** Dabei werden Aenderungen direkt in `server\cfg\` ueberschrieben, pflege deshalb die Konfiguration in `cfg\`.
+
+Server beenden, dann `install.ps1` erneut ausführen. Ersetzt wird nur `server\`, alles in `data\` bleibt. Standard ist die getestete Version `v0.0.55-pre49`. Neueste Version (auch Vorabversionen): `.\install.ps1 -Neueste`.
 
 ## Fehlersuche
 
-| Problem | Ursache / Loesung |
+| Problem | Ursache / Lösung |
 |---|---|
-| Server startet nicht, Fenster schliesst sich | `start.bat` zeigt am Ende `pause`. Meldung lesen. Meist fehlt Strecke/Auto in `server\content` |
-| Nicht im LAN sichtbar | Firewall-Regeln (`firewall.ps1`) pruefen, Netzwerkprofil "Privat" verwenden |
-| Aus dem Internet nicht erreichbar | Portfreigabe im Router, bei CGNAT/DS-Lite keine direkte Erreichbarkeit moeglich (VPN oder Tunnel noetig) |
-| Spieler "Auto nicht gefunden" | Spieler besitzt Strecke/Auto nicht, bei Mods ueber den Content Manager nachladen |
-| Skript meldet "Ausfuehrung deaktiviert" | Mit `-ExecutionPolicy Bypass` starten wie oben gezeigt |
+| `No data.acd found for <auto>` | Auto fehlt auf dem Server: `sync-content.ps1` ausführen, Ordnername in `CARS` prüfen |
+| `Preset "..." nicht gefunden` | Name in `data\preset.txt` stimmt nicht mit einem Ordner in `presets\` überein |
+| Server nicht in der Lobby | `data\passwort.txt` fehlt oder ist leer, oder die Ports sind nicht weitergeleitet |
+| `/presetset` fehlt oder Preset nicht in `/presetlist` | Steam-ID nicht in `admins.txt`, oder `plugin_voting_preset_cfg.yml` fehlt im Preset |
+| Spieler fliegen mit Checksummenfehler raus | Andere Version von Auto/Strecke als auf dem Server: `sync-content.ps1` vom gleichen Stand aus ausführen |
+| Nicht im LAN sichtbar | `firewall.ps1` ausführen, Netzwerkprofil „Privat“ |
+| Aus dem Internet nicht erreichbar | Portweiterleitung im Router, bei DS-Lite/CGNAT VPN nötig |
+| Skript meldet „Ausführung deaktiviert“ | Mit `-ExecutionPolicy Bypass` starten wie oben |
+
+Doku zu allen Optionen: [assettoserver.org](https://assettoserver.org/docs/). Nach dem ersten Start liegt in `data\cfg\reference\` eine kommentierte Vorlage aller Einstellungen.

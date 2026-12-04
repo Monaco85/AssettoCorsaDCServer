@@ -1,0 +1,20 @@
+# Einstellungen fuer den Streckenwechsel im Spiel (VotingPresetPlugin).
+# Jedes Preset braucht diese Datei, sonst taucht es in /presetlist nicht auf.
+# Admins wechseln mit /presetset, Spieler stimmen mit /votetrack ab.
+
+# Die Presets haben verschiedene Autos, deshalb werden die Spieler beim Wechsel getrennt
+# und verbinden sich neu (statt automatisch umgesetzt zu werden).
+EnableReconnect: false
+SkipEntryListCheck: true
+# Abstimmungen nur auf Befehl. Automatisch kommt hoechstens einmal pro Woche eine.
+EnableVote: true
+IntervalMinutes: 10080
+ChangePresetWithoutVotes: false
+VoteChoices: 2
+TransitionDelaySeconds: 10
+TransitionDurationSeconds: 5
+Meta:
+  # Name, der bei Abstimmung und Wechsel angezeigt wird
+  Name: Magione - Abarth 500
+  # true = nur Admins koennen dieses Preset waehlen
+  AdminOnly: false
