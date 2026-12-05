@@ -18,7 +18,7 @@ Assetto-Corsa-Server für einen **Windows-Heimserver**, mit [AssettoServer](http
 | `firewall.ps1` | Öffnet die Ports in der Windows-Firewall, dazu Port 8090 für den Editor (nur Heimnetz) |
 | `autostart.ps1` | Server beim Hochfahren starten (geplante Aufgabe) |
 | `presets\<name>\` | Ein Preset = Strecke, Autos, Sessions, Wetter |
-| `data\` | Alles Lokale, nicht im Repo: Strecken/Autos, `passwort.txt`, `preset.txt`, `admins.txt`, Logs |
+| `data\` | Alles Lokale, nicht im Repo: Strecken/Autos, `passwort.txt`, `adminpasswort.txt`, `preset.txt`, `admins.txt`, Logs |
 
 ## Einrichten auf dem Heimserver
 
@@ -121,10 +121,30 @@ Das Passwort steht in **einer** Datei: `data\passwort.txt`. Es zählt die erste 
 - Ein langes Passwort nehmen, mindestens 8 Zeichen, besser mehr. In der Lobby sieht jeder den Server.
 - `;` ist im Passwort nicht erlaubt.
 - Passwort ändern: Datei ändern, Server neu starten.
-- `ADMIN_PASSWORD` bleibt leer. Admins stehen mit ihrer Steam-ID in `data\admins.txt`.
 - AssettoServer stellt im Router nichts per UPnP ein (`EnableUPnP: false`). Die Ports leitest du selbst weiter.
 
 Am sichersten ist es, den Server nur zu starten, wenn ihr fahrt. Dann `autostart.ps1` nicht einrichten.
+
+## Admins und Admin-Passwort
+
+Zwei Wege, Admin zu werden, beide nicht im Repo:
+
+- **Steam-ID in `data\admins.txt`** (eine pro Zeile): Du bist nach dem Verbinden automatisch Admin, ohne Passwort.
+- **Admin-Passwort in `data\adminpasswort.txt`** (erste Zeile, wie bei `passwort.txt`): Wer es kennt, tippt im Chat `/admin <passwort>` und ist Admin. Praktisch für Freunde, ohne ihre Steam-ID einzutragen. `start.bat` setzt es bei jedem Start als `ADMIN_PASSWORD` in alle Presets. Ohne Datei bleibt es leer.
+
+Das Admin-Passwort muss sich vom Passwort zum Beitreten unterscheiden, sonst bricht der Start ab (sonst wäre jeder Mitspieler Admin).
+
+Wichtige Befehle für Admins im Chat:
+
+| Befehl | Wirkung |
+|---|---|
+| `/next_session` | Nächste Session (Training → Quali → Rennen) |
+| `/restart_session` | Aktuelle Session neu starten |
+| `/presetlist`, `/presetset <name>` | Presets anzeigen, Strecke wechseln |
+| `/kick <name>`, `/ban <name>` | Spieler rauswerfen oder sperren |
+| `/pit <name>` | Spieler in die Box setzen |
+| `/settime 18:30` | Uhrzeit ändern |
+| `/say <text>` | Nachricht an alle |
 
 ## Dauerbetrieb
 

@@ -5,6 +5,9 @@
 #    Server erscheint in der oeffentlichen Lobby (REGISTER_TO_LOBBY=1). Ohne passwort.txt ist der
 #    Server offen und nicht in der Lobby (REGISTER_TO_LOBBY=0).
 #    passwort.txt liegt nicht im Repo, das Passwort wird also nie hochgeladen.
+#    Admin-Passwort: Steht in data\adminpasswort.txt ein Passwort, wird es als ADMIN_PASSWORD in jedes
+#    Preset eingesetzt (im Spiel: /admin <passwort>). Ohne Datei bleibt es leer, Admins dann nur ueber
+#    die Steam-IDs in data\admins.txt. Auch adminpasswort.txt liegt nicht im Repo.
 # 3. Startet den Server mit dem Preset aus data\preset.txt (Standard: monza-porsche-cup).
 param([string]$Preset)
 $ErrorActionPreference = "Stop"
@@ -15,15 +18,22 @@ $utf8 = New-Object System.Text.UTF8Encoding($false)
 
 if (-not (Test-Path $exe)) { throw "AssettoServer ist nicht installiert. Erst install.ps1 ausfuehren." }
 
-# Passwort lesen
-$passwort = ""
-$pwDatei = Join-Path $data "passwort.txt"
-if (Test-Path $pwDatei) {
-    $zeile = Get-Content $pwDatei -Encoding UTF8 | Where-Object { $_.Trim() -and -not $_.TrimStart().StartsWith("#") } | Select-Object -First 1
-    if ($zeile) { $passwort = $zeile.Trim() }
+# Passwoerter lesen (erste Zeile, die nicht leer ist und nicht mit # beginnt)
+function Read-Passwort([string]$datei, [string]$was) {
+    $pfad = Join-Path $data $datei
+    if (-not (Test-Path $pfad)) { return "" }
+    $zeile = Get-Content $pfad -Encoding UTF8 | Where-Object { $_.Trim() -and -not $_.TrimStart().StartsWith("#") } | Select-Object -First 1
+    if (-not $zeile) { return "" }
+    $pw = $zeile.Trim()
+    if ($pw -match '[;\r\n]') { throw "Das $was in data\$datei darf kein ; enthalten." }
+    if ($pw.Length -lt 8) { Write-Warning "Das $was in data\$datei ist kuerzer als 8 Zeichen. Lieber ein laengeres nehmen." }
+    return $pw
 }
-if ($passwort -match '[;\r\n]') { throw "Das Passwort in data\passwort.txt darf kein ; enthalten." }
-if ($passwort -and $passwort.Length -lt 8) { Write-Warning "Das Passwort ist kuerzer als 8 Zeichen. Bei einem Server in der Lobby lieber ein laengeres nehmen." }
+$passwort      = Read-Passwort "passwort.txt" "Passwort"
+$adminPasswort = Read-Passwort "adminpasswort.txt" "Admin-Passwort"
+if ($adminPasswort -and $adminPasswort -eq $passwort) {
+    throw "Admin-Passwort und Passwort zum Beitreten sind gleich. Dann waere jeder Mitspieler Admin. Bitte verschiedene nehmen."
+}
 $lobby = if ($passwort) { "1" } else { "0" }
 
 # Presets bereitstellen. /MIR: data\presets ist danach genau wie presets\ (alte Reste werden entfernt).
@@ -33,10 +43,11 @@ if ($LASTEXITCODE -ge 8) { throw "Presets konnten nicht nach $ziel kopiert werde
 
 foreach ($cfg in Get-ChildItem $ziel -Filter server_cfg.ini -Recurse) {
     $text = [IO.File]::ReadAllText($cfg.FullName, $utf8)
-    foreach ($schluessel in "PASSWORD", "REGISTER_TO_LOBBY") {
+    foreach ($schluessel in "PASSWORD", "ADMIN_PASSWORD", "REGISTER_TO_LOBBY") {
         if ($text -notmatch "(?m)^$schluessel=") { throw "In $($cfg.FullName) fehlt die Zeile $schluessel=." }
     }
     $text = [regex]::Replace($text, "(?m)^PASSWORD=.*?(\r?)$", { param($m) "PASSWORD=$passwort$($m.Groups[1].Value)" })
+    $text = [regex]::Replace($text, "(?m)^ADMIN_PASSWORD=.*?(\r?)$", { param($m) "ADMIN_PASSWORD=$adminPasswort$($m.Groups[1].Value)" })
     $text = [regex]::Replace($text, "(?m)^REGISTER_TO_LOBBY=.*?(\r?)$", { param($m) "REGISTER_TO_LOBBY=$lobby$($m.Groups[1].Value)" })
     [IO.File]::WriteAllText($cfg.FullName, $text, $utf8)
 }
@@ -115,6 +126,7 @@ if (-not (Test-Path (Join-Path $ziel "$Preset\server_cfg.ini"))) {
 
 if ($passwort) { Write-Host "Passwort gesetzt, Server erscheint in der Lobby." }
 else           { Write-Host "Kein Passwort (data\passwort.txt fehlt oder ist leer): Server offen, nicht in der Lobby." }
+if ($adminPasswort) { Write-Host "Admin-Passwort gesetzt (/admin im Chat)." }
 Write-Host "Starte AssettoServer mit Preset $Preset ..."
 
 Set-Location $data
