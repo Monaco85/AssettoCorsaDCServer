@@ -7,3 +7,6 @@
 EnableUPnP: false
 EnablePlugins:
 - VotingPresetPlugin
+# Mod-Strecken ohne Eintrag in cfg\data_track_params.ini trotzdem starten (Zeitzone dann UTC).
+IgnoreConfigurationErrors:
+  MissingTrackParams: true

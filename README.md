@@ -146,6 +146,8 @@ Server beenden, dann `install.ps1` erneut ausführen. Ersetzt wird nur `server\`
 |---|---|
 | `No data.acd found for <auto>` | Auto fehlt auf dem Server: `sync-content.ps1` ausführen, Ordnername in `CARS` prüfen |
 | `Preset "..." nicht gefunden` | Name in `data\preset.txt` stimmt nicht mit einem Ordner in `presets\` überein |
+| `No track params found for ...` | Tritt nicht mehr auf: Strecken ohne Eintrag in der Ortsliste starten mit Zeitzone UTC. Für die richtige Zeitzone die Strecke in `track_params.ini` eintragen (Ordnername, Koordinaten, Zeitzone) |
+| `Unknown file format` / `Duplicated key` in `data_track_params.ini` | Die Ortsliste von CSP hat Fehler. `start.ps1` bereitet sie bei jedem Start auf, also einfach neu starten |
 | Server nicht in der Lobby | `data\passwort.txt` fehlt oder ist leer, oder die Ports sind nicht weitergeleitet |
 | `/presetset` fehlt oder Preset nicht in `/presetlist` | Steam-ID nicht in `admins.txt`, oder `plugin_voting_preset_cfg.yml` fehlt im Preset |
 | Spieler fliegen mit Checksummenfehler raus | Andere Version von Auto/Strecke als auf dem Server: `sync-content.ps1` vom gleichen Stand aus ausführen |

@@ -335,7 +335,7 @@ function Save-Preset($p, [bool]$neu) {
     if ($neu -or -not (Test-Path $extra)) {
         $extraVorlage = Join-Path $vorlage "extra_cfg.yml"
         if (Test-Path $extraVorlage) { Copy-Item $extraVorlage $extra -Force }
-        else { [IO.File]::WriteAllText($extra, "EnableUPnP: false`r`nEnablePlugins:`r`n- VotingPresetPlugin`r`n", $utf8) }
+        else { [IO.File]::WriteAllText($extra, "EnableUPnP: false`r`nEnablePlugins:`r`n- VotingPresetPlugin`r`nIgnoreConfigurationErrors:`r`n  MissingTrackParams: true`r`n", $utf8) }
     }
     Write-Lines (Join-Path $dir "server_cfg.ini") $cfg
     Write-Lines (Join-Path $dir "entry_list.ini") $el

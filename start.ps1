@@ -41,6 +41,65 @@ foreach ($cfg in Get-ChildItem $ziel -Filter server_cfg.ini -Recurse) {
     [IO.File]::WriteAllText($cfg.FullName, $text, $utf8)
 }
 
+# Ortsliste der Strecken (Koordinaten, Zeitzone) von CSP: selbst laden und so aufbereiten,
+# dass AssettoServer sie lesen kann (er kennt nur ;-Kommentare, die Liste nutzt seit 12/2026 auch #).
+# Eigene Eintraege aus track_params.ini (im Repo) werden ergaenzt, wenn sie fehlen.
+$tpDatei = Join-Path $data "cfg\data_track_params.ini"
+New-Item -ItemType Directory -Force (Split-Path $tpDatei) | Out-Null
+if (-not (Test-Path $tpDatei)) {
+    try {
+        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+        Invoke-WebRequest "https://raw.githubusercontent.com/ac-custom-shaders-patch/acc-extension-config/master/config/data_track_params.ini" -OutFile $tpDatei -UseBasicParsing -TimeoutSec 15
+    } catch { Write-Warning "Ortsliste der Strecken nicht geladen: $($_.Exception.Message)" }
+}
+function Read-TrackParams([string]$pfad, $ziel) {
+    # Liest eine Ortsliste tolerant ein: Kommentare (# oder ;) und kaputte Zeilen fallen weg,
+    # doppelte Abschnitte werden zusammengefuehrt, bei doppelten Schluesseln zaehlt der erste.
+    $abschnitt = $null
+    foreach ($z in [IO.File]::ReadAllLines($pfad, $utf8)) {
+        $t = $z.Trim()
+        if (-not $t -or $t.StartsWith("#") -or $t.StartsWith(";")) { continue }
+        if ($t -match '^\[(.+)\]$') {
+            $abschnitt = $Matches[1].Trim()
+            if (-not $ziel.Contains($abschnitt)) { $ziel[$abschnitt] = [ordered]@{} }
+            continue
+        }
+        if (-not $abschnitt -or $t -notmatch '^([^=]+?)\s*=\s*(.*)$') { continue }
+        $k = $Matches[1].ToUpper()
+        if (-not $ziel[$abschnitt].Contains($k)) { $ziel[$abschnitt][$k] = $Matches[2] }
+    }
+}
+if (Test-Path $tpDatei) {
+    $liste = [ordered]@{}
+    Read-TrackParams $tpDatei $liste
+    $eigene = Join-Path $root "track_params.ini"
+    if (Test-Path $eigene) {
+        $eigeneListe = [ordered]@{}
+        Read-TrackParams $eigene $eigeneListe
+        foreach ($k in $eigeneListe.Keys) { if (-not $liste.Contains($k)) { $liste[$k] = $eigeneListe[$k] } }
+    }
+    $sb = New-Object Text.StringBuilder
+    [void]$sb.Append("; Aufbereitet von start.ps1 (Quelle: CSP data_track_params.ini und track_params.ini)`r`n")
+    foreach ($k in $liste.Keys) {
+        [void]$sb.Append("`r`n[$k]`r`n")
+        foreach ($e in $liste[$k].GetEnumerator()) { [void]$sb.Append("$($e.Key)=$($e.Value)`r`n") }
+    }
+    [IO.File]::WriteAllText($tpDatei, $sb.ToString(), $utf8)
+}
+
+# Mod-Strecken ohne Eintrag in der Ortsliste von CSP (cfg\data_track_params.ini) sollen trotzdem starten.
+# Ohne Eintrag nimmt der Server UTC als Zeitzone, die Uhrzeit aus dem Preset gilt weiter.
+foreach ($extra in Get-ChildItem $ziel -Filter extra_cfg.yml -Recurse) {
+    $text = [IO.File]::ReadAllText($extra.FullName, $utf8)
+    if ($text -match "(?m)^\s+MissingTrackParams:") { continue }
+    if ($text -match "(?m)^IgnoreConfigurationErrors:[ \t]*\r?$") {
+        $text = [regex]::Replace($text, "(?m)^(IgnoreConfigurationErrors:[ \t]*)(\r?)$", { param($m) "$($m.Groups[1].Value)$($m.Groups[2].Value)`n  MissingTrackParams: true$($m.Groups[2].Value)" }, 1)
+    } elseif ($text -notmatch "(?m)^IgnoreConfigurationErrors:") {
+        $text = $text.TrimEnd() + "`r`nIgnoreConfigurationErrors:`r`n  MissingTrackParams: true`r`n"
+    } else { continue }
+    [IO.File]::WriteAllText($extra.FullName, $text, $utf8)
+}
+
 # Preset waehlen
 if (-not $Preset) {
     $Preset = "monza-porsche-cup"
