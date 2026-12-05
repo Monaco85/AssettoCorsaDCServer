@@ -1,0 +1,12 @@
+# Zusatzeinstellungen von AssettoServer. Fehlende Werte nimmt der Server mit Standardwerten.
+# Alle Optionen mit Beschreibung: data\cfg\reference\extra_cfg.reference.yml (entsteht beim ersten Start)
+# und https://assettoserver.org/docs/
+#
+# VotingPresetPlugin: Strecke im Spiel wechseln, siehe README.
+# Keine automatische Portfreigabe im Router per UPnP (Ports werden von Hand weitergeleitet).
+EnableUPnP: false
+EnablePlugins:
+- VotingPresetPlugin
+# Mod-Strecken ohne Eintrag in cfg\data_track_params.ini trotzdem starten (Zeitzone dann UTC).
+IgnoreConfigurationErrors:
+  MissingTrackParams: true

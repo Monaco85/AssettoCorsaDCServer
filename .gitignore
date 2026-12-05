@@ -1,0 +1,8 @@
+# Programm (kommt per install.ps1)
+/server/
+
+# Laufzeitdaten: Inhalte, erzeugte Presets, Passwort, Admins, Logs
+/data/
+
+# Vom Preset-Editor geloeschte Presets
+/presets-geloescht/
